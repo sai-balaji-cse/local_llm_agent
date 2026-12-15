@@ -1,6 +1,7 @@
-"""Email composition and Gmail SMTP delivery using environment credentials."""
+"""Email composition, validation (To/CC/BCC), and Gmail SMTP delivery."""
 
 from email.message import EmailMessage
+import logging
 import os
 import re
 import smtplib
@@ -9,7 +10,9 @@ from typing import Any
 from dotenv import load_dotenv
 from config import BASE_DIR, Config
 
-EMAIL_REGEX = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+logger = logging.getLogger("lumen.email")
+
+EMAIL_REGEX = re.compile(r"^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+$")
 
 
 def _get_smtp_credentials() -> tuple[str, int, str, str]:
@@ -46,20 +49,55 @@ def get_email_config_status() -> dict[str, Any]:
     }
 
 
-def validate_email_payload(to_address: str, subject: str, body: str) -> tuple[str, str, str]:
-    """Validate recipient, subject, and body fields."""
-    to_clean = (to_address or "").strip()
-    subject_clean = (subject or "").strip()
-    body_clean = (body or "").strip()
+def _parse_address_list(raw: str, field_label: str, required: bool = False) -> list[str]:
+    """Parse and validate comma-separated email addresses, blocking header injection."""
+    text = (raw or "").strip()
+    if any(ch in text for ch in ("\r", "\n")):
+        raise ValueError(f"Invalid line break character in {field_label}.")
+    if not text:
+        if required:
+            raise ValueError("Please enter a valid recipient email address.")
+        return []
 
-    if not to_clean or not EMAIL_REGEX.match(to_clean):
+    addresses = [addr.strip() for addr in text.split(",") if addr.strip()]
+    if not addresses and required:
         raise ValueError("Please enter a valid recipient email address.")
+
+    for addr in addresses:
+        if not EMAIL_REGEX.match(addr):
+            raise ValueError(f"Invalid email address in {field_label}: {addr}")
+    return addresses
+
+
+def validate_email_payload(
+    to_address: str,
+    subject: str,
+    body: str,
+    cc_address: str = "",
+    bcc_address: str = "",
+) -> dict[str, Any]:
+    """Validate recipient(s), CC, BCC, subject, and body fields."""
+    to_list = _parse_address_list(to_address, "To", required=True)
+    cc_list = _parse_address_list(cc_address, "CC", required=False)
+    bcc_list = _parse_address_list(bcc_address, "BCC", required=False)
+
+    subject_clean = (subject or "").strip()
+    if any(ch in subject_clean for ch in ("\r", "\n")):
+        raise ValueError("Subject cannot contain line breaks.")
     if not subject_clean:
         raise ValueError("Please enter an email subject.")
+
+    body_clean = (body or "").strip()
     if not body_clean:
         raise ValueError("Email body cannot be empty.")
 
-    return to_clean, subject_clean, body_clean
+    return {
+        "to": to_list,
+        "cc": cc_list,
+        "bcc": bcc_list,
+        "subject": subject_clean,
+        "body": body_clean,
+    }
 
 
 def send_email(
@@ -67,12 +105,20 @@ def send_email(
     subject: str,
     body: str,
     confirmed: bool = False,
+    cc_address: str = "",
+    bcc_address: str = "",
 ) -> dict[str, Any]:
     """Send an email via Gmail SMTP only after explicit user confirmation."""
     if confirmed is not True:
         raise PermissionError("Explicit user confirmation is required before sending an email.")
 
-    to_clean, subject_clean, body_clean = validate_email_payload(to_address, subject, body)
+    validated = validate_email_payload(
+        to_address=to_address,
+        subject=subject,
+        body=body,
+        cc_address=cc_address,
+        bcc_address=bcc_address,
+    )
     host, port, sender, app_password = _get_smtp_credentials()
 
     if not sender or not app_password:
@@ -83,9 +129,13 @@ def send_email(
 
     msg = EmailMessage()
     msg["From"] = sender
-    msg["To"] = to_clean
-    msg["Subject"] = subject_clean
-    msg.set_content(body_clean)
+    msg["To"] = ", ".join(validated["to"])
+    if validated["cc"]:
+        msg["Cc"] = ", ".join(validated["cc"])
+    if validated["bcc"]:
+        msg["Bcc"] = ", ".join(validated["bcc"])
+    msg["Subject"] = validated["subject"]
+    msg.set_content(validated["body"])
 
     try:
         if port == 465:
@@ -100,19 +150,24 @@ def send_email(
                 server.login(sender, app_password)
                 server.send_message(msg)
     except smtplib.SMTPAuthenticationError as exc:
+        logger.warning("SMTP authentication failed for %s", _mask_email(sender))
         raise RuntimeError(
             "Gmail authentication failed. Verify EMAIL_ADDRESS and use a 16-character "
             "Google App Password (not your regular Gmail password)."
         ) from exc
     except (smtplib.SMTPConnectError, TimeoutError, OSError) as exc:
+        logger.warning("SMTP connection failed (%s:%s): %s", host, port, exc)
         raise RuntimeError(
             f"Could not connect to SMTP server {host}:{port}. Check your internet connection."
         ) from exc
     except smtplib.SMTPException as exc:
+        logger.exception("SMTP error while sending email")
         raise RuntimeError(f"SMTP error while sending email: {exc}") from exc
 
     return {
         "sent": True,
-        "to": to_clean,
-        "subject": subject_clean,
+        "to": ", ".join(validated["to"]),
+        "cc": ", ".join(validated["cc"]),
+        "bcc": ", ".join(validated["bcc"]),
+        "subject": validated["subject"],
     }

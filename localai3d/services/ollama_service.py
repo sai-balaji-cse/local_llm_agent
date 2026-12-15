@@ -1,18 +1,24 @@
-"""Local Ollama API client with timeout handling and JSON extraction."""
+"""Local Ollama API client with connection pooling, timeout handling, and JSON extraction."""
 
 import json
+import logging
 import re
 from typing import Any
 import requests
 
 from config import Config, get_active_ollama_config
 
+logger = logging.getLogger("lumen.ollama")
+
+# Shared HTTP session avoids repeated TCP/socket setup across requests
+_SESSION = requests.Session()
+
 
 def check_connection() -> dict[str, Any]:
     """Check whether the local Ollama server is reachable and list available models."""
     base_url, active_model = get_active_ollama_config()
     try:
-        resp = requests.get(f"{base_url}/api/tags", timeout=3)
+        resp = _SESSION.get(f"{base_url}/api/tags", timeout=3)
         resp.raise_for_status()
         payload = resp.json()
         models = [m.get("name", "") for m in payload.get("models", []) if m.get("name")]
@@ -45,6 +51,7 @@ def check_connection() -> dict[str, Any]:
             "error": f"Timed out connecting to Ollama at {base_url}.",
         }
     except Exception as exc:
+        logger.warning("Ollama status check failed: %s", exc)
         return {
             "connected": False,
             "base_url": base_url,
@@ -60,9 +67,11 @@ def chat(
     system_prompt: str | None = None,
     json_mode: bool = False,
     temperature: float = 0.2,
+    timeout: int | None = None,
 ) -> dict[str, Any]:
     """Send a chat completion request to the local Ollama API."""
     base_url, active_model = get_active_ollama_config()
+    request_timeout = timeout or Config.OLLAMA_TIMEOUT
 
     formatted_messages: list[dict[str, str]] = []
     if system_prompt:
@@ -80,16 +89,20 @@ def chat(
         "model": active_model,
         "messages": formatted_messages,
         "stream": False,
-        "options": {"temperature": temperature},
+        "keep_alive": Config.OLLAMA_KEEP_ALIVE,
+        "options": {
+            "temperature": temperature,
+            "num_ctx": Config.OLLAMA_NUM_CTX,
+        },
     }
     if json_mode:
         payload["format"] = "json"
 
     try:
-        resp = requests.post(
+        resp = _SESSION.post(
             f"{base_url}/api/chat",
             json=payload,
-            timeout=Config.OLLAMA_TIMEOUT,
+            timeout=request_timeout,
         )
         if resp.status_code == 404:
             return {
@@ -110,20 +123,22 @@ def chat(
             "content": "",
             "error": (
                 f"Ollama is offline or unreachable at {base_url}. "
-                "Start Ollama to use AI features; non-AI File Manager, App Launcher, "
+                "Start Ollama to use AI features; File Browsing, App Browsing, "
                 "and manual Email features remain available."
             ),
         }
     except requests.exceptions.Timeout:
+        logger.warning("Ollama request timed out after %ss (model=%s)", request_timeout, active_model)
         return {
             "ok": False,
             "content": "",
             "error": (
-                f"Ollama took longer than {Config.OLLAMA_TIMEOUT}s to respond. "
+                f"Ollama took longer than {request_timeout}s to respond. "
                 "Try a lighter model or a shorter request."
             ),
         }
     except Exception as exc:
+        logger.exception("Ollama chat request failed")
         return {"ok": False, "content": "", "error": f"Ollama request error: {exc}"}
 
 

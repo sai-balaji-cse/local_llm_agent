@@ -11,78 +11,67 @@ ALLOWED_INTENTS = {
     "search_files",
     "list_files",
     "create_folder",
+    "create_file",
     "open_file",
+    "move_item",
+    "copy_item",
+    "rename_item",
+    "delete_item",
     "launch_app",
+    "find_app",
     "compose_email",
     "help",
 }
 
-ALLOWED_DATE_FILTERS = {"", "today", "last_7_days", "last_30_days"}
+ALLOWED_DATE_FILTERS = {"", "today", "yesterday", "last_7_days", "last_30_days"}
 
-INTENT_SYSTEM_PROMPT = """You are a helpful, concise local AI personal assistant running on Windows.
-Analyze the user's message and respond ONLY with a single valid JSON object matching this schema:
+INTENT_SYSTEM_PROMPT = """You are Lumen, a concise local AI personal assistant on Windows.
+Analyze the user's message and respond ONLY with one valid JSON object:
 
 {
-  "intent": "<one of: chat, search_files, list_files, create_folder, open_file, launch_app, compose_email, help>",
+  "intent": "<one of: chat, search_files, list_files, create_folder, create_file, open_file, move_item, copy_item, rename_item, delete_item, launch_app, find_app, compose_email, help>",
   "parameters": { ... },
-  "reply": "<concise natural-language reply to display to the user>"
+  "reply": "<concise helpful reply>"
 }
 
-Intent rules and parameters:
-1. "search_files": User wants to find files or folders.
-   parameters:
-   - "query": optional filename keyword string (empty string "" if searching all files of a type)
-   - "extension": optional file extension like ".pdf", ".docx", ".jpg"
-   - "category": optional category from ["pdf", "images", "documents", "videos", "audio", "code"]
-   - "date_filter": one of ["", "today", "last_7_days", "last_30_days"]
-   - "subpath": optional relative folder path (default "")
-2. "list_files": User wants to see files/folders inside a directory.
-   parameters:
-   - "subpath": relative folder path (default "")
-3. "create_folder": User wants to create a new folder.
-   parameters:
-   - "folder_name": string name of the folder
-   - "parent_path": optional relative parent folder (default "")
-4. "open_file": User wants to open a specific file.
-   parameters:
-   - "query": filename or relative path
-5. "launch_app": User wants to open or launch a Windows application (e.g. Notepad, Calculator, Chrome, File Explorer, VS Code).
-   parameters:
-   - "app_name": name of the application
-6. "compose_email": User wants help writing or drafting an email.
-   parameters:
-   - "to": recipient email if provided, else ""
-   - "subject": clear subject line
-   - "body": well-written email draft body
-7. "help": User asks what you can do.
-   parameters: {}
-8. "chat": General conversation or questions.
-   parameters: {}
+Intent rules:
+1. "search_files": Find files or folders.
+   parameters: {"query":"", "extension":"", "category":"|pdf|images|documents|videos|audio|archives|code|folders|recent", "date_filter":"|today|yesterday|last_7_days|last_30_days", "subpath":""}
+2. "list_files": List files in a folder.
+   parameters: {"subpath":""}
+3. "create_folder": Create a new folder.
+   parameters: {"folder_name":"", "parent_path":""}
+4. "create_file": Create a new text file.
+   parameters: {"file_name":"", "parent_path":"", "content":""}
+5. "open_file": Open a file.
+   parameters: {"query":""}
+6. "move_item": Move a file or folder (requires user confirmation in UI).
+   parameters: {"source":"", "dest_dir":""}
+7. "copy_item": Copy a file or folder (requires user confirmation in UI).
+   parameters: {"source":"", "dest_dir":""}
+8. "rename_item": Rename a file or folder (requires user confirmation in UI).
+   parameters: {"source":"", "new_name":""}
+9. "delete_item": Delete a file or folder (ALWAYS requires explicit user confirmation in UI).
+   parameters: {"target":""}
+10. "launch_app": Launch a Windows application (e.g. Chrome, Notepad, Calculator).
+    parameters: {"app_name":""}
+11. "find_app": Search installed Windows applications without launching yet.
+    parameters: {"query":""}
+12. "compose_email": Draft or rewrite an email.
+    parameters: {"to":"", "cc":"", "bcc":"", "subject":"", "body":""}
+13. "help": User asks what Lumen can do. parameters: {}
+14. "chat": General conversation/questions. parameters: {}
 
-Safety rule:
-- Never output a delete action. If the user asks to delete a file, set intent to "search_files" (to help locate it) or "chat", and explain in "reply" that deletion must be confirmed manually in the File Manager for safety.
-- Never output shell commands or Python code to execute.
+Safety rules:
+- NEVER output shell commands, PowerShell commands, or Python code to execute.
+- Keep responses concise and structured."""
 
-Examples:
-User: "Find my PDF files."
-{"intent":"search_files","parameters":{"query":"","extension":".pdf","category":"pdf","date_filter":"","subpath":""},"reply":"Searching for PDF files in your permitted directory."}
-
-User: "Open Notepad."
-{"intent":"launch_app","parameters":{"app_name":"Notepad"},"reply":"Opening Notepad for you."}
-
-User: "Create a folder named Projects."
-{"intent":"create_folder","parameters":{"folder_name":"Projects","parent_path":""},"reply":"Creating the Projects folder."}
-
-User: "Help me compose an email to my professor asking for an extension."
-{"intent":"compose_email","parameters":{"to":"","subject":"Request for Assignment Extension","body":"Dear Professor,\\n\\nI hope this email finds you well. I am writing to respectfully request a short extension on our upcoming assignment...\\n\\nBest regards,"},"reply":"I drafted an email for you. Review and edit it in the Email Assistant before sending."}
-"""
-
-FILE_SEARCH_SYSTEM_PROMPT = """Translate the user's natural-language file search request into a single JSON object:
+FILE_SEARCH_SYSTEM_PROMPT = """Translate the natural-language file search request into one JSON object:
 {
   "query": "<filename keyword or empty string>",
   "extension": "<optional .ext like .pdf or empty string>",
-  "category": "<one of: '', 'pdf', 'images', 'documents', 'videos', 'audio', 'code'>",
-  "date_filter": "<one of: '', 'today', 'last_7_days', 'last_30_days'>"
+  "category": "<one of: '', 'pdf', 'images', 'documents', 'videos', 'audio', 'archives', 'code', 'folders', 'recent'>",
+  "date_filter": "<one of: '', 'today', 'yesterday', 'last_7_days', 'last_30_days'>"
 }
 Respond ONLY with valid JSON."""
 
@@ -121,8 +110,9 @@ def _validate_intent_payload(raw: dict[str, Any] | None, fallback_text: str) -> 
         if ext and not ext[1:].isalnum():
             ext = ""
 
+        allowed_cats = set(EXTENSION_GROUPS) | {"folders", "recent"}
         cat = _sanitize_str(params_in.get("category"), 20).lower()
-        if cat not in EXTENSION_GROUPS:
+        if cat not in allowed_cats:
             cat = ""
 
         date_filter = _sanitize_str(params_in.get("date_filter"), 20).lower()
@@ -145,17 +135,43 @@ def _validate_intent_payload(raw: dict[str, Any] | None, fallback_text: str) -> 
             "folder_name": _sanitize_str(params_in.get("folder_name"), 120),
             "parent_path": _sanitize_str(params_in.get("parent_path"), 240),
         }
+    elif intent == "create_file":
+        validated_params = {
+            "file_name": _sanitize_str(params_in.get("file_name"), 120),
+            "parent_path": _sanitize_str(params_in.get("parent_path"), 240),
+            "content": _sanitize_str(params_in.get("content"), 4000),
+        }
     elif intent == "open_file":
         validated_params = {
             "query": _sanitize_str(params_in.get("query") or params_in.get("filename") or params_in.get("path"), 240),
+        }
+    elif intent in {"move_item", "copy_item"}:
+        validated_params = {
+            "source": _sanitize_str(params_in.get("source") or params_in.get("file") or params_in.get("path"), 240),
+            "dest_dir": _sanitize_str(params_in.get("dest_dir") or params_in.get("destination") or "", 240),
+        }
+    elif intent == "rename_item":
+        validated_params = {
+            "source": _sanitize_str(params_in.get("source") or params_in.get("path") or "", 240),
+            "new_name": _sanitize_str(params_in.get("new_name") or "", 120),
+        }
+    elif intent == "delete_item":
+        validated_params = {
+            "target": _sanitize_str(params_in.get("target") or params_in.get("path") or params_in.get("query"), 240),
         }
     elif intent == "launch_app":
         validated_params = {
             "app_name": _sanitize_str(params_in.get("app_name") or params_in.get("app"), 80),
         }
+    elif intent == "find_app":
+        validated_params = {
+            "query": _sanitize_str(params_in.get("query") or params_in.get("app_name") or params_in.get("app"), 80),
+        }
     elif intent == "compose_email":
         validated_params = {
-            "to": _sanitize_str(params_in.get("to"), 160),
+            "to": _sanitize_str(params_in.get("to"), 300),
+            "cc": _sanitize_str(params_in.get("cc"), 300),
+            "bcc": _sanitize_str(params_in.get("bcc"), 300),
             "subject": _sanitize_str(params_in.get("subject"), 200),
             "body": _sanitize_str(params_in.get("body"), 4000),
         }
@@ -244,8 +260,8 @@ def generate_or_refine_email(
         instructions = {
             "rewrite": "Rewrite this email cleanly while keeping the core meaning.",
             "shorten": "Make this email noticeably shorter and more concise without losing key details.",
-            "improve": "Improve the clarity, flow, grammar, and professionalism of this email.",
-            "formal": "Rewrite this email in a polite, formal tone.",
+            "improve": "Improve the clarity, grammar, spelling, flow, and professionalism of this email.",
+            "formal": "Rewrite this email in a polite, professional, formal tone.",
             "friendly": "Rewrite this email in a warm, friendly, yet clear tone.",
         }
         user_prompt = (
