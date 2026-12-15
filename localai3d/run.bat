@@ -9,17 +9,41 @@ echo   Lumen - Local AI Personal Assistant (Windows)
 echo ==================================================
 echo.
 
+set "PYTHON_CMD="
+
 where python >nul 2>nul
-if errorlevel 1 (
+if not errorlevel 1 (
+    python --version >nul 2>nul
+    if not errorlevel 1 set "PYTHON_CMD=python"
+)
+
+if not defined PYTHON_CMD (
+    where py >nul 2>nul
+    if not errorlevel 1 (
+        py -3 --version >nul 2>nul
+        if not errorlevel 1 set "PYTHON_CMD=py -3"
+    )
+)
+
+if not defined PYTHON_CMD (
+    for /d %%D in ("%LOCALAPPDATA%\Programs\Python\Python3*" "%ProgramFiles%\Python3*" "C:\Python3*") do (
+        if exist "%%~D\python.exe" (
+            if not defined PYTHON_CMD set PYTHON_CMD="%%~D\python.exe"
+        )
+    )
+)
+
+if not defined PYTHON_CMD (
     echo [ERROR] Python 3 is not installed or not on PATH.
     echo Install Python 3.10+ from https://www.python.org/downloads/
+    echo Tip: Check "Add Python to PATH" during installation.
     pause
     exit /b 1
 )
 
 if not exist ".venv\Scripts\python.exe" (
     echo [1/3] Creating virtual environment...
-    python -m venv .venv
+    %PYTHON_CMD% -m venv .venv
     if errorlevel 1 (
         echo [ERROR] Failed to create virtual environment.
         pause
