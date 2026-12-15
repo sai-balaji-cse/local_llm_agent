@@ -1,5 +1,8 @@
 {
   "ollama_model": "qwen2.5:3b",
   "ollama_base_url": "http://localhost:11434",
-  "permitted_root": "C:\\Users\\win 10\\OneDrive"
+  "permitted_root": "C:\\Users\\win 10\\OneDrive\\Desktop",
+  "permitted_roots": [
+    "C:\\Users\\win 10\\OneDrive\\Desktop"
+  ]
 }

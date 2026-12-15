@@ -1,4 +1,4 @@
-"""Application Launcher API routes."""
+"""Application Browsing & Launching API routes."""
 
 from flask import Blueprint, jsonify, request
 
@@ -9,13 +9,25 @@ app_bp = Blueprint("apps", __name__, url_prefix="/api/apps")
 
 @app_bp.get("")
 def get_apps():
-    """List built-in and custom allowlisted Windows applications."""
-    return jsonify({"ok": True, "apps": app_service.list_apps()})
+    """List built-in, discovered Windows, and custom applications with optional search/sort."""
+    query = request.args.get("query", "")
+    category = request.args.get("category", "")
+    sort = request.args.get("sort", "name_asc")
+    force_refresh = request.args.get("refresh", "0") == "1"
+    apps = app_service.list_apps(
+        query=query,
+        category=category,
+        sort=sort,
+        include_discovered=True,
+        force_refresh=force_refresh,
+    )
+    recent = app_service.get_recent_apps()
+    return jsonify({"ok": True, "apps": apps, "recent": recent})
 
 
 @app_bp.post("/launch")
 def launch_app():
-    """Launch an allowlisted application by ID or name."""
+    """Launch a validated application by ID or name."""
     data = request.get_json(silent=True) or {}
     identifier = str(data.get("app_id") or data.get("query") or "").strip()
     if not identifier:
@@ -32,13 +44,12 @@ def launch_app():
 
 @app_bp.post("/nl-launch")
 def nl_launch_app():
-    """Launch an allowlisted app from natural language."""
+    """Launch a validated app from natural language (used by AI/chat flows)."""
     data = request.get_json(silent=True) or {}
     command = str(data.get("command", "")).strip()
     if not command:
         return jsonify({"ok": False, "error": "Please enter an application command."}), 400
 
-    # Try direct deterministic allowlist match first for speed & offline reliability
     direct_match = app_service.find_matching_app(command)
     target_name = direct_match["id"] if direct_match else ""
 
@@ -48,7 +59,7 @@ def nl_launch_app():
             return jsonify({
                 "ok": False,
                 "error": (
-                    f"Could not match '{command}' to an allowed app, and Ollama is unavailable "
+                    f"Could not match '{command}' to a recognized app, and Ollama is unavailable "
                     f"({interpreted['error']})."
                 ),
             }), 404
@@ -60,7 +71,7 @@ def nl_launch_app():
             "ok": False,
             "error": (
                 f"Could not identify a permitted application from '{command}'. "
-                "Choose one from the list or add a custom shortcut."
+                "Browse available apps or add a custom shortcut in App Browsing."
             ),
         }), 404
 

@@ -12,6 +12,11 @@
       document.getElementById("setting-ollama-model").value = s.ollama_model || "llama3.2";
       document.getElementById("setting-permitted-root").value = s.permitted_root || "";
 
+      const extraRoots = (s.permitted_roots || []).filter(
+        (r) => r.toLowerCase() !== (s.permitted_root || "").toLowerCase()
+      );
+      document.getElementById("setting-additional-roots").value = extraRoots.join("\n");
+
       const presetsRow = document.getElementById("setting-root-presets");
       presetsRow.innerHTML = `<span class="muted-text">Quick presets:</span>`;
       (data.presets || []).forEach((preset) => {
@@ -61,10 +66,18 @@
     const btn = document.getElementById("settings-save-btn");
     btn.disabled = true;
     try {
+      const primaryRoot = document.getElementById("setting-permitted-root").value.trim();
+      const additionalRaw = document.getElementById("setting-additional-roots").value;
+      const additionalRoots = additionalRaw
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean);
+
       const payload = {
         ollama_base_url: document.getElementById("setting-ollama-url").value.trim(),
         ollama_model: document.getElementById("setting-ollama-model").value.trim(),
-        permitted_root: document.getElementById("setting-permitted-root").value.trim(),
+        permitted_root: primaryRoot,
+        permitted_roots: [primaryRoot, ...additionalRoots],
       };
       const res = await window.Lumen.apiFetch("/api/settings", {
         method: "POST",

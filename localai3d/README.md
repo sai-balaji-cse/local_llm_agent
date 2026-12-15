@@ -1,40 +1,42 @@
-# Lumen — AI Personal Assistant (Windows Web Prototype)
+# Lumen — Local AI Personal Assistant (Windows)
 
-A lightweight, locally powered AI Personal Assistant built with **Python 3**, **Flask**, **Ollama**, and **Vanilla JS**. Designed for Windows 10/11 with a clean Linear/Notion/Raycast-inspired interface and five customizable themes.
+A desktop-grade, privacy-first AI Personal Assistant built with **Python 3**, **Flask**, **Ollama**, and **Vanilla JavaScript**, designed for Windows 10/11 (optimized for Intel Core i5 13th Gen / 16 GB RAM without requiring a dedicated GPU).
 
-## Features
+## Core Modules
 
-1. **AI Chat Assistant**
-   - Natural-language command understanding powered locally by Ollama (`llama3.2` by default).
-   - Structured JSON intent parsing (`search_files`, `list_files`, `create_folder`, `open_file`, `launch_app`, `compose_email`, `chat`).
-   - Strict Python allowlist validation — the LLM never executes arbitrary shell commands or Python code.
-   - Session conversation history, Clear Chat, and New Conversation controls.
+1. **AI Assistance**
+   - Central natural-language assistant powered locally by **Ollama** (`llama3.2`, `qwen2.5:3b`, etc.).
+   - Structured JSON intent routing (`search_files`, `list_files`, `create_folder`, `create_file`, `open_file`, `move_item`, `copy_item`, `rename_item`, `delete_item`, `launch_app`, `find_app`, `compose_email`, `help`, `chat`).
+   - Strict Python allowlist validation — the LLM never executes arbitrary shell commands, PowerShell, or raw Python code.
+   - Explicit user confirmation cards for destructive actions, file overwrites, and email sending.
 
-2. **Smart File Manager**
-   - Browse folders and files inside a user-selected **permitted root directory** (with strict path traversal protection).
-   - Search by name, extension/type category (`PDF`, `Images`, `Documents`, `Videos`, `Audio`, `Code`), custom `.ext`, and modified date (`Today`, `Last 7 Days`, `Last 30 Days`).
-   - Natural-language file search using Ollama (with instant non-AI fallback when Ollama is offline).
-   - Create folders, rename, copy, move, open in default Windows apps, and delete (always requires explicit confirmation).
+2. **File Browsing & Management**
+   - Desktop-style file explorer: Back/Forward/Up navigation, editable address bar, clickable breadcrumbs, List & Grid views, and column/dropdown sorting (Name, Modified, Size, Type).
+   - Left navigation sidebar (Permitted Locations + Quick Filters) and right-hand File Information inspector panel.
+   - Right-click context menu and multi-selection toolbar (Open, Reveal in Windows File Explorer, Copy, Move, Delete).
+   - Advanced search by filename, extension, category (`PDF`, `Documents`, `Images`, `Videos`, `Audio`, `Archives`, `Code`, `Folders`, `Recently Modified`), date (`Today`, `Yesterday`, `Last 7 Days`, `Last 30 Days`, `Custom Range`), and file size, plus **AI Search**.
+   - High-performance `os.scandir` traversal, TTL directory caching with automatic invalidation, pagination for large folders, background worker execution with progress & cancellation, conflict resolution (`Skip`, `Auto-Rename`, `Replace`), and symlink/traversal/protected-path security.
 
-3. **Application Launcher**
-   - Predefined allowlist of common Windows apps (Notepad, Calculator, File Explorer, Chrome, Edge, VS Code, Paint, Windows Terminal, PowerShell, Snipping Tool, Task Manager).
-   - Natural-language launching (`"Open Notepad"`, `"Launch Calculator"`) and custom validated `.exe` / `.lnk` shortcuts.
+3. **App Browsing & Launching**
+   - Automatically discovers installed Windows applications via Start Menu shortcuts and Windows Registry `App Paths`, combined with built-in allowlisted utilities and custom shortcuts.
+   - Search, category filtering, alphabetical sorting, Grid/List toggle, and Recently Launched quick-access chips.
+   - Accessible both visually in **App Browsing** and via natural language in **AI Assistance** (e.g., *"Open Chrome"*, *"Find Notepad"*).
 
 4. **Email Assistant**
-   - Draft manually or generate, rewrite, shorten, and polish emails using local Ollama.
-   - Mandatory preview & confirmation modal before sending.
-   - Sends via Gmail SMTP using environment variables (`EMAIL_ADDRESS` and `EMAIL_APP_PASSWORD`) — never exposed to the frontend.
+   - Compose with To, CC, BCC, Subject, and Message body.
+   - Local AI writing assistant: Generate Draft, Rewrite, Improve Grammar, Make Professional, Make Shorter, Make Friendlier.
+   - Mandatory Preview & Confirm modal before sending via Gmail SMTP using `.env` credentials.
 
 5. **Themes & Settings**
-   - Five complete themes saved in `localStorage`: **Midnight**, **Light**, **Nord**, **Forest**, and **Lavender**.
-   - Runtime configuration for Ollama URL, model name, and permitted root directory.
+   - Five persistent themes: **Midnight**, **Light**, **Nord**, **Forest**, and **Lavender**.
+   - Runtime configuration for Ollama URL, active model, and permitted root directories.
 
 ---
 
 ## Project Structure
 
 ```text
-ai_personal_assistant/
+localai3d/
 ├── app.py
 ├── config.py
 ├── requirements.txt
@@ -59,6 +61,8 @@ ai_personal_assistant/
 │   │   ├── app.js
 │   │   ├── chat.js
 │   │   ├── files.js
+│   │   ├── apps.js
+│   │   ├── email.js
 │   │   ├── settings.js
 │   │   └── lucide.min.js
 │   └── assets/logo.svg
@@ -72,49 +76,34 @@ ai_personal_assistant/
 
 ### 1. Prerequisites
 - **Windows 10 or 11**
-- **Python 3.10+** ([python.org](https://www.python.org/downloads/) — check *"Add Python to PATH"* during installation)
-- **Ollama** for local AI processing
+- **Python 3.10+** from [python.org](https://www.python.org/downloads/) (check **"Add Python to PATH"** during setup)
+- **Ollama** from [ollama.com/download](https://ollama.com/download)
 
-### 2. Install & Configure Ollama
-1. Download and install Ollama for Windows from [https://ollama.com/download](https://ollama.com/download).
-2. Open **Command Prompt** or **PowerShell** and pull the default model (`llama3.2`, ~2 GB, runs smoothly on 16 GB RAM without a dedicated GPU):
+### 2. Ollama Configuration
+1. Install Ollama for Windows and verify it is running (`http://localhost:11434`).
+2. Pull a fast local model suited for 16 GB RAM:
    ```powershell
-   ollama pull llama3.2
+   ollama pull qwen2.5:3b
    ```
-3. Verify Ollama is running:
+   *(Or `ollama pull llama3.2`.)*
+3. Check installed models:
    ```powershell
    ollama list
    ```
-   *(Optional lighter model if you want even faster responses: `ollama pull llama3.2:1b` and change the model in **Settings**.)*
 
-### 3. Quick Launch (Recommended)
-Double-click `run.bat` in the project folder, or run it from PowerShell:
-```powershell
-.\run.bat
+### 3. Run the Application
+Double-click `run.bat`, or run from Command Prompt / PowerShell:
+```bat
+cd localai3d
+run.bat
 ```
-This automatically creates `.venv`, installs `requirements.txt`, creates `.env` from `.env.example`, opens your browser at `http://127.0.0.1:5000`, and starts the Flask server.
+`run.bat` detects Python (`python`, `py -3`, or standard Windows install folders), creates `.venv`, installs `requirements.txt`, ensures `.env` exists, opens `http://127.0.0.1:5000`, and starts Flask.
 
-### 4. Manual Setup (PowerShell)
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-copy .env.example .env
-python app.py
-```
-Then open **http://127.0.0.1:5000** in your browser.
-
----
-
-## Gmail SMTP Configuration (Email Assistant)
-
-To send emails through Gmail without exposing credentials:
+### 4. Gmail SMTP Setup (Optional)
 1. Enable **2-Step Verification** on your Google Account.
-2. Go to **Google Account → Security → App Passwords** and generate a 16-character App Password.
-3. Edit `.env` in the project root:
+2. Create a 16-character **App Password** under **Google Account → Security → App Passwords**.
+3. Update `.env`:
    ```env
-   SMTP_HOST=smtp.gmail.com
-   SMTP_PORT=587
    EMAIL_ADDRESS=yourname@gmail.com
    EMAIL_APP_PASSWORD=abcd efgh ijkl mnop
    ```
@@ -124,14 +113,7 @@ To send emails through Gmail without exposing credentials:
 
 ## Running Tests
 
-Run the automated backend & security test suite:
+Run the automated test suite using temporary directories (safe — never touches real user files):
 ```powershell
-python -m unittest discover -s tests -v
+.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
-
-## Manual Verification Checklist
-- **Chat Assistant**: Try *"Find my PDF files."*, *"Open Notepad."*, *"Create a folder named Projects."*, *"Help me compose an email."*
-- **File Manager**: Browse folders, test extension/date filters, try **AI Search**, create/rename/copy/move a test folder, and verify delete prompts for confirmation.
-- **App Launcher**: Click **Calculator** or enter *"Open Notepad"* in the launch bar; add and remove a custom `.exe` shortcut.
-- **Email Assistant**: Draft an email with **AI Assist**, click **Preview & Send**, and verify credentials are never visible in browser DevTools.
-- **Themes**: Switch between Midnight, Light, Nord, Forest, and Lavender and reload the page to verify `localStorage` persistence.

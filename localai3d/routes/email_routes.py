@@ -46,6 +46,8 @@ def send_email():
     try:
         res = email_service.send_email(
             to_address=str(data.get("to", "")),
+            cc_address=str(data.get("cc", "")),
+            bcc_address=str(data.get("bcc", "")),
             subject=str(data.get("subject", "")),
             body=str(data.get("body", "")),
             confirmed=data.get("confirmed") is True,

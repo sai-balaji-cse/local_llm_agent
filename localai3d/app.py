@@ -1,4 +1,4 @@
-"""Main Flask application entry point for AI Personal Assistant."""
+"""Main Flask application entry point for Lumen AI Personal Assistant."""
 
 from pathlib import Path
 from flask import Flask, jsonify, render_template, request
@@ -43,6 +43,7 @@ def create_app() -> Flask:
         ollama_model = str(data.get("ollama_model", current["ollama_model"])).strip()
         ollama_base_url = str(data.get("ollama_base_url", current["ollama_base_url"])).strip().rstrip("/")
         permitted_root_raw = str(data.get("permitted_root", current["permitted_root"])).strip()
+        permitted_roots_raw = data.get("permitted_roots", current.get("permitted_roots", []))
 
         if not ollama_model:
             return jsonify({"ok": False, "error": "Ollama model name cannot be empty."}), 400
@@ -56,11 +57,27 @@ def create_app() -> Flask:
                 "error": f"Permitted root directory does not exist: {permitted_root_raw}",
             }), 400
 
+        validated_roots: list[str] = []
+        if isinstance(permitted_roots_raw, list):
+            for entry in permitted_roots_raw:
+                text = str(entry or "").strip()
+                if not text:
+                    continue
+                p = Path(text).expanduser()
+                if not p.exists() or not p.is_dir():
+                    return jsonify({
+                        "ok": False,
+                        "error": f"Permitted root directory does not exist: {text}",
+                    }), 400
+                validated_roots.append(str(p.resolve()))
+
         saved = save_user_settings({
             "ollama_model": ollama_model,
             "ollama_base_url": ollama_base_url,
             "permitted_root": str(root_path.resolve()),
+            "permitted_roots": validated_roots,
         })
+        file_service.invalidate_cache()
         return jsonify({"ok": True, "settings": saved})
 
     return app

@@ -17,7 +17,6 @@
 </head>
 <body>
   <div class="app-shell">
-    <!-- Mobile Sidebar Backdrop -->
     <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
 
     <!-- Sidebar -->
@@ -32,7 +31,7 @@
           </div>
           <div class="brand-text">
             <span class="brand-name">Lumen</span>
-            <span class="brand-sub">Local AI Assistant</span>
+            <span class="brand-sub">AI Personal Assistant</span>
           </div>
         </div>
         <button id="sidebar-close-btn" class="icon-btn mobile-only" title="Close menu" aria-label="Close menu">
@@ -43,16 +42,16 @@
       <nav class="sidebar-nav">
         <div class="nav-section-label">Workspace</div>
         <button class="nav-item active" data-view="chat">
-          <i data-lucide="message-square"></i>
-          <span>Chat Assistant</span>
+          <i data-lucide="sparkles"></i>
+          <span>AI Assistance</span>
         </button>
         <button class="nav-item" data-view="files">
           <i data-lucide="folder-open"></i>
-          <span>File Manager</span>
+          <span>File Browsing</span>
         </button>
         <button class="nav-item" data-view="apps">
           <i data-lucide="layout-grid"></i>
-          <span>App Launcher</span>
+          <span>App Browsing</span>
         </button>
         <button class="nav-item" data-view="email">
           <i data-lucide="mail"></i>
@@ -72,7 +71,7 @@
           <span id="sidebar-theme-label" class="theme-current-name">Midnight</span>
         </div>
         <div class="theme-swatches" role="group" aria-label="Theme Selector">
-          <button class="theme-swatch" data-theme-choice="midnight" title="Midnight (Dark)">
+          <button class="theme-swatch" data-theme-choice="midnight" title="Midnight">
             <span class="swatch-dot swatch-midnight"></span>
           </button>
           <button class="theme-swatch" data-theme-choice="light" title="Light">
@@ -91,17 +90,16 @@
       </div>
     </aside>
 
-    <!-- Main Workspace -->
+    <!-- Main Area -->
     <div class="main-area">
-      <!-- Top Header -->
       <header class="topbar">
         <div class="topbar-left">
           <button id="sidebar-open-btn" class="icon-btn mobile-only" title="Open menu" aria-label="Open menu">
             <i data-lucide="menu"></i>
           </button>
           <div class="topbar-title-group">
-            <h1 id="header-title" class="topbar-title">Chat Assistant</h1>
-            <span id="header-subtitle" class="topbar-subtitle">Natural-language local workspace control</span>
+            <h1 id="header-title" class="topbar-title">AI Assistance</h1>
+            <span id="header-subtitle" class="topbar-subtitle">Local natural-language workspace assistant</span>
           </div>
         </div>
 
@@ -116,42 +114,47 @@
             <span id="active-model-label">llama3.2</span>
           </button>
 
-          <button id="theme-toggle-btn" class="icon-btn" title="Toggle light / dark theme" aria-label="Toggle theme">
-            <i data-lucide="sun-moon"></i>
+          <select id="header-theme-select" class="select-input select-compact" title="Select theme" aria-label="Select theme">
+            <option value="midnight">Midnight</option>
+            <option value="light">Light</option>
+            <option value="nord">Nord</option>
+            <option value="forest">Forest</option>
+            <option value="lavender">Lavender</option>
+          </select>
+
+          <button id="header-settings-btn" class="icon-btn" title="Open Settings" aria-label="Open Settings">
+            <i data-lucide="settings"></i>
           </button>
         </div>
       </header>
 
-      <!-- Views Container -->
       <main class="content-area">
-        <!-- MODULE 1: AI CHAT ASSISTANT -->
+        <!-- MODULE 1: AI ASSISTANCE -->
         <section id="view-chat" class="module-view active">
           <div class="module-toolbar">
             <div class="toolbar-left">
-              <span class="toolbar-hint">Runs 100% locally via Ollama • Actions are validated before execution</span>
+              <span class="toolbar-hint">100% local Ollama processing • Validated actions with confirmation before destructive edits</span>
             </div>
             <div class="toolbar-actions">
               <button id="new-chat-btn" class="btn btn-secondary btn-sm" title="Start a fresh conversation">
                 <i data-lucide="plus"></i>
-                <span>New Conversation</span>
+                <span>New Chat</span>
               </button>
-              <button id="clear-chat-btn" class="btn btn-ghost btn-sm" title="Clear messages in current chat">
+              <button id="clear-chat-btn" class="btn btn-ghost btn-sm" title="Clear current conversation">
                 <i data-lucide="trash-2"></i>
-                <span>Clear Chat</span>
+                <span>Clear</span>
               </button>
             </div>
           </div>
 
-          <div id="chat-messages" class="chat-messages">
-            <!-- Populated dynamically by chat.js -->
-          </div>
+          <div id="chat-messages" class="chat-messages"></div>
 
           <div class="chat-composer-wrap">
             <form id="chat-form" class="chat-composer">
               <textarea
                 id="chat-input"
                 rows="1"
-                placeholder="Ask Lumen to find files, open apps, create folders, or draft an email..."
+                placeholder="Ask Lumen to find files, organize folders, open Chrome, or write a professional email..."
                 autocomplete="off"
               ></textarea>
               <button id="chat-send-btn" type="submit" class="btn btn-primary" title="Send message (Enter)">
@@ -162,146 +165,244 @@
           </div>
         </section>
 
-        <!-- MODULE 2: SMART FILE MANAGER -->
+        <!-- MODULE 2: FILE BROWSING & MANAGEMENT -->
         <section id="view-files" class="module-view">
-          <div class="module-toolbar">
-            <div class="toolbar-left">
-              <div class="root-badge" title="Permitted root directory (configured in Settings)">
-                <i data-lucide="shield-check"></i>
-                <span id="files-root-label">Documents</span>
+          <div class="files-explorer-shell">
+            <!-- File Explorer Left Navigation -->
+            <aside class="files-sidebar" aria-label="File Navigation">
+              <div class="files-side-section">
+                <div class="files-side-title">Permitted Locations</div>
+                <div id="files-places-list" class="files-side-list"></div>
               </div>
-              <button id="files-change-root-btn" class="btn btn-ghost btn-xs" title="Change permitted root in Settings">
-                Change
-              </button>
+              <div class="files-side-section">
+                <div class="files-side-title">Quick Filters</div>
+                <div id="files-quick-filters" class="files-side-list">
+                  <button class="side-filter-btn active" data-quick-cat=""><i data-lucide="files"></i><span>All Files</span></button>
+                  <button class="side-filter-btn" data-quick-cat="documents"><i data-lucide="file-text"></i><span>Documents</span></button>
+                  <button class="side-filter-btn" data-quick-cat="images"><i data-lucide="image"></i><span>Images</span></button>
+                  <button class="side-filter-btn" data-quick-cat="videos"><i data-lucide="film"></i><span>Videos</span></button>
+                  <button class="side-filter-btn" data-quick-cat="audio"><i data-lucide="music"></i><span>Audio</span></button>
+                  <button class="side-filter-btn" data-quick-cat="archives"><i data-lucide="archive"></i><span>Archives</span></button>
+                  <button class="side-filter-btn" data-quick-cat="code"><i data-lucide="file-code"></i><span>Code</span></button>
+                  <button class="side-filter-btn" data-quick-cat="recent"><i data-lucide="clock"></i><span>Recently Modified</span></button>
+                </div>
+              </div>
+            </aside>
+
+            <!-- File Explorer Main Pane -->
+            <div class="files-main-pane">
+              <!-- Navigation & Operation Bar -->
+              <div class="files-nav-bar">
+                <div class="nav-btn-group">
+                  <button id="files-back-btn" class="icon-btn" title="Back" aria-label="Back" disabled><i data-lucide="arrow-left"></i></button>
+                  <button id="files-forward-btn" class="icon-btn" title="Forward" aria-label="Forward" disabled><i data-lucide="arrow-right"></i></button>
+                  <button id="files-up-btn" class="icon-btn" title="Parent folder" aria-label="Parent folder"><i data-lucide="arrow-up"></i></button>
+                  <button id="files-refresh-btn" class="icon-btn" title="Refresh" aria-label="Refresh"><i data-lucide="refresh-cw"></i></button>
+                </div>
+
+                <form id="files-address-form" class="address-bar-form">
+                  <i data-lucide="shield-check" class="address-shield" title="Permitted root sandbox"></i>
+                  <input id="files-address-input" type="text" placeholder="Relative path (leave empty for Root)" aria-label="Folder path" />
+                  <button type="submit" class="btn btn-ghost btn-xs" title="Go to path">Go</button>
+                </form>
+
+                <div class="toolbar-actions">
+                  <button id="files-new-file-btn" class="btn btn-secondary btn-sm" title="Create new file">
+                    <i data-lucide="file-plus"></i><span>New File</span>
+                  </button>
+                  <button id="files-new-folder-btn" class="btn btn-secondary btn-sm" title="Create new folder">
+                    <i data-lucide="folder-plus"></i><span>New Folder</span>
+                  </button>
+                  <div class="segmented-control" role="group" aria-label="View mode">
+                    <button id="files-view-list-btn" class="seg-btn active" data-file-view="list" title="List view"><i data-lucide="list"></i></button>
+                    <button id="files-view-grid-btn" class="seg-btn" data-file-view="grid" title="Grid view"><i data-lucide="layout-grid"></i></button>
+                  </div>
+                  <button id="files-inspector-toggle-btn" class="icon-btn" title="Toggle file details panel" aria-label="Toggle file details panel">
+                    <i data-lucide="panel-right"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Search & Filters -->
+              <div class="files-controls">
+                <div class="search-input-group">
+                  <i data-lucide="search" class="input-icon"></i>
+                  <input id="files-search-input" type="text" placeholder="Search files or folders, or use AI Search..." />
+                  <button id="files-nl-search-btn" class="btn btn-secondary btn-xs" title="Use local LLM to parse natural-language search">
+                    <i data-lucide="sparkles"></i><span>AI Search</span>
+                  </button>
+                </div>
+
+                <div class="filter-group">
+                  <select id="files-type-filter" class="select-input" title="File type">
+                    <option value="">All Types</option>
+                    <option value="pdf">PDF</option>
+                    <option value="documents">Documents</option>
+                    <option value="images">Images</option>
+                    <option value="videos">Videos</option>
+                    <option value="audio">Audio</option>
+                    <option value="archives">Archives</option>
+                    <option value="code">Code</option>
+                    <option value="folders">Folders Only</option>
+                    <option value="recent">Recently Modified</option>
+                  </select>
+
+                  <select id="files-date-filter" class="select-input" title="Modified date">
+                    <option value="">Any Date</option>
+                    <option value="today">Today</option>
+                    <option value="yesterday">Yesterday</option>
+                    <option value="last_7_days">Last 7 Days</option>
+                    <option value="last_30_days">Last 30 Days</option>
+                    <option value="custom">Custom Range</option>
+                  </select>
+
+                  <select id="files-size-filter" class="select-input" title="File size">
+                    <option value="">Any Size</option>
+                    <option value="small">&lt; 100 KB</option>
+                    <option value="medium">100 KB – 5 MB</option>
+                    <option value="large">&gt; 5 MB</option>
+                  </select>
+
+                  <input id="files-custom-ext" type="text" class="input-compact" placeholder=".ext" title="Extension filter (e.g. .pdf)" />
+
+                  <select id="files-sort-by" class="select-input" title="Sort by">
+                    <option value="name">Sort: Name</option>
+                    <option value="modified">Sort: Modified</option>
+                    <option value="size">Sort: Size</option>
+                    <option value="type">Sort: Type</option>
+                  </select>
+                  <button id="files-sort-dir-btn" class="icon-btn" title="Toggle ascending/descending" aria-label="Sort direction">
+                    <i data-lucide="arrow-up-narrow-wide"></i>
+                  </button>
+
+                  <button id="files-clear-filters-btn" class="btn btn-ghost btn-sm hidden" title="Clear search and filters">
+                    <i data-lucide="x"></i><span>Reset</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Custom Date Range Row -->
+              <div id="files-custom-date-row" class="custom-date-row hidden">
+                <label>From <input id="files-date-from" type="date" class="input-date" /></label>
+                <label>To <input id="files-date-to" type="date" class="input-date" /></label>
+                <button id="files-apply-date-btn" class="btn btn-secondary btn-xs">Apply Dates</button>
+              </div>
+
+              <!-- Breadcrumbs + Status -->
+              <div class="files-subbar">
+                <nav id="files-breadcrumbs" class="breadcrumbs" aria-label="Folder Breadcrumbs"></nav>
+                <div class="subbar-meta">
+                  <span id="files-root-label" class="muted-text"></span>
+                  <span id="files-count-label" class="muted-text"></span>
+                </div>
+              </div>
+
+              <!-- Multi-Selection Action Bar -->
+              <div id="files-selection-bar" class="selection-bar hidden">
+                <span id="files-selection-count" class="selection-count">0 selected</span>
+                <div class="selection-actions">
+                  <button id="files-batch-open-btn" class="btn btn-ghost btn-xs"><i data-lucide="external-link"></i><span>Open</span></button>
+                  <button id="files-batch-copy-btn" class="btn btn-secondary btn-xs"><i data-lucide="copy"></i><span>Copy</span></button>
+                  <button id="files-batch-move-btn" class="btn btn-secondary btn-xs"><i data-lucide="folder-input"></i><span>Move</span></button>
+                  <button id="files-batch-delete-btn" class="btn btn-danger btn-xs"><i data-lucide="trash-2"></i><span>Delete</span></button>
+                  <button id="files-clear-selection-btn" class="btn btn-ghost btn-xs">Clear</button>
+                </div>
+              </div>
+
+              <!-- Background Job Progress Banner -->
+              <div id="files-job-banner" class="info-banner hidden">
+                <div class="job-banner-left">
+                  <span id="files-job-text">Working...</span>
+                  <div class="progress-track"><div id="files-job-bar" class="progress-fill"></div></div>
+                </div>
+                <button id="files-job-cancel-btn" class="btn btn-ghost btn-xs">Cancel</button>
+              </div>
+
+              <div id="files-ai-banner" class="info-banner hidden"></div>
+
+              <!-- Content Container (List + Grid) -->
+              <div class="files-content-wrap">
+                <div id="files-list-container" class="table-container">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th class="col-check"><input id="files-select-all" type="checkbox" aria-label="Select all" /></th>
+                        <th class="sortable-th" data-sort-col="name">Name</th>
+                        <th class="sortable-th" data-sort-col="type">Type</th>
+                        <th class="sortable-th" data-sort-col="size">Size</th>
+                        <th class="sortable-th" data-sort-col="modified">Modified</th>
+                        <th class="col-actions">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="files-table-body"></tbody>
+                  </table>
+                </div>
+
+                <div id="files-grid-container" class="files-grid hidden"></div>
+
+                <div id="files-empty-state" class="empty-state hidden">
+                  <i data-lucide="folder-search"></i>
+                  <h3>No items found</h3>
+                  <p>This folder is empty or no items matched your active filters.</p>
+                </div>
+              </div>
+
+              <!-- Pagination Bar -->
+              <div id="files-pagination" class="pagination-bar hidden">
+                <button id="files-prev-page" class="btn btn-ghost btn-xs">Previous</button>
+                <span id="files-page-info" class="muted-text">Page 1 of 1</span>
+                <button id="files-next-page" class="btn btn-ghost btn-xs">Next</button>
+              </div>
             </div>
-            <div class="toolbar-actions">
-              <button id="files-up-btn" class="btn btn-ghost btn-sm" title="Go up one folder">
-                <i data-lucide="corner-left-up"></i>
-                <span>Up</span>
-              </button>
-              <button id="files-new-folder-btn" class="btn btn-secondary btn-sm" title="Create a new folder">
-                <i data-lucide="folder-plus"></i>
-                <span>New Folder</span>
-              </button>
-              <button id="files-refresh-btn" class="btn btn-ghost btn-sm" title="Refresh directory">
-                <i data-lucide="refresh-cw"></i>
-              </button>
-            </div>
-          </div>
 
-          <div class="files-controls">
-            <div class="search-input-group">
-              <i data-lucide="search" class="input-icon"></i>
-              <input
-                id="files-search-input"
-                type="text"
-                placeholder="Search by file name, or try AI search (e.g. 'PDFs from last week')..."
-              />
-              <button id="files-nl-search-btn" class="btn btn-secondary btn-xs" title="Use local LLM to interpret natural-language search">
-                <i data-lucide="sparkles"></i>
-                <span>AI Search</span>
-              </button>
-            </div>
-
-            <div class="filter-group">
-              <select id="files-type-filter" class="select-input" title="Filter by file type">
-                <option value="">All Types</option>
-                <option value="pdf">PDF (.pdf)</option>
-                <option value="images">Images</option>
-                <option value="documents">Documents</option>
-                <option value="videos">Videos</option>
-                <option value="audio">Audio</option>
-                <option value="code">Code</option>
-              </select>
-
-              <select id="files-date-filter" class="select-input" title="Filter by modified date">
-                <option value="">Any Date</option>
-                <option value="today">Today</option>
-                <option value="last_7_days">Last 7 Days</option>
-                <option value="last_30_days">Last 30 Days</option>
-              </select>
-
-              <input
-                id="files-custom-ext"
-                type="text"
-                class="input-compact"
-                placeholder=".ext"
-                title="Custom extension filter (e.g. .csv)"
-              />
-
-              <button id="files-clear-filters-btn" class="btn btn-ghost btn-sm hidden" title="Clear active search and filters">
-                <i data-lucide="x"></i>
-                <span>Reset</span>
-              </button>
-            </div>
-          </div>
-
-          <div class="files-subbar">
-            <nav id="files-breadcrumbs" class="breadcrumbs" aria-label="Folder Breadcrumbs"></nav>
-            <span id="files-count-label" class="muted-text"></span>
-          </div>
-
-          <div id="files-ai-banner" class="info-banner hidden"></div>
-
-          <div class="table-container">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Type</th>
-                  <th>Size</th>
-                  <th>Modified</th>
-                  <th class="col-actions">Actions</th>
-                </tr>
-              </thead>
-              <tbody id="files-table-body">
-                <!-- Populated by files.js -->
-              </tbody>
-            </table>
-            <div id="files-empty-state" class="empty-state hidden">
-              <i data-lucide="folder-search"></i>
-              <h3>No files found</h3>
-              <p>This folder is empty or no items matched your filters.</p>
-            </div>
+            <!-- Right File Information Inspector -->
+            <aside id="files-inspector" class="files-inspector hidden" aria-label="File Details">
+              <div class="inspector-header">
+                <span>Details</span>
+                <button id="files-inspector-close" class="icon-btn btn-xs" aria-label="Close details"><i data-lucide="x"></i></button>
+              </div>
+              <div id="files-inspector-body" class="inspector-body">
+                <div class="empty-state-mini">Select a file or folder to inspect metadata.</div>
+              </div>
+            </aside>
           </div>
         </section>
 
-        <!-- MODULE 3: APPLICATION LAUNCHER -->
+        <!-- MODULE 3: APP BROWSING & LAUNCHING -->
         <section id="view-apps" class="module-view">
           <div class="module-toolbar">
             <div class="toolbar-left">
-              <span class="toolbar-hint">Allowlisted Windows applications • No arbitrary command execution</span>
+              <div class="search-input-group apps-search-box">
+                <i data-lucide="search" class="input-icon"></i>
+                <input id="apps-search-input" type="text" placeholder="Search installed Windows applications..." />
+              </div>
+              <select id="apps-sort-select" class="select-input" title="Sort applications">
+                <option value="name_asc">Name (A–Z)</option>
+                <option value="name_desc">Name (Z–A)</option>
+                <option value="available_first">Ready First</option>
+              </select>
             </div>
             <div class="toolbar-actions">
+              <div class="segmented-control" role="group" aria-label="App view mode">
+                <button id="apps-view-grid-btn" class="seg-btn active" data-app-view="grid" title="Grid view"><i data-lucide="layout-grid"></i></button>
+                <button id="apps-view-list-btn" class="seg-btn" data-app-view="list" title="List view"><i data-lucide="list"></i></button>
+              </div>
+              <button id="apps-refresh-btn" class="btn btn-ghost btn-sm" title="Rescan Windows applications">
+                <i data-lucide="refresh-cw"></i><span>Rescan</span>
+              </button>
               <button id="add-app-btn" class="btn btn-secondary btn-sm">
-                <i data-lucide="plus"></i>
-                <span>Add Shortcut</span>
+                <i data-lucide="plus"></i><span>Add Shortcut</span>
               </button>
             </div>
           </div>
 
-          <form id="app-nl-form" class="nl-launch-bar">
-            <div class="search-input-group">
-              <i data-lucide="terminal" class="input-icon"></i>
-              <input
-                id="app-nl-input"
-                type="text"
-                placeholder="Type a command like 'Open Notepad', 'Launch Calculator', or 'Start File Explorer'..."
-              />
-            </div>
-            <button type="submit" class="btn btn-primary">
-              <i data-lucide="play"></i>
-              <span>Launch</span>
-            </button>
-          </form>
-
-          <div id="app-category-pills" class="pill-row">
-            <!-- Populated by app.js -->
+          <div id="apps-recent-section" class="apps-recent-section hidden">
+            <div class="section-mini-label">Recently Launched</div>
+            <div id="apps-recent-row" class="apps-recent-row"></div>
           </div>
 
-          <div id="apps-grid" class="apps-grid">
-            <!-- Populated by app.js -->
-          </div>
+          <div id="app-category-pills" class="pill-row"></div>
+          <div id="apps-container" class="apps-grid"></div>
         </section>
 
         <!-- MODULE 4: EMAIL ASSISTANT -->
@@ -315,8 +416,7 @@
             </div>
             <div class="toolbar-actions">
               <button id="email-guide-btn" class="btn btn-secondary btn-sm">
-                <i data-lucide="book-open"></i>
-                <span>Gmail Setup Guide</span>
+                <i data-lucide="book-open"></i><span>Gmail Setup Guide</span>
               </button>
             </div>
           </div>
@@ -324,26 +424,39 @@
           <div class="email-layout">
             <div class="email-composer-panel">
               <div class="field-row">
-                <label for="email-to">To</label>
-                <input id="email-to" type="email" placeholder="recipient@example.com" />
+                <div class="field-label-row">
+                  <label for="email-to">To</label>
+                  <button id="email-toggle-cc-btn" type="button" class="btn btn-ghost btn-xs">CC / BCC</button>
+                </div>
+                <input id="email-to" type="text" placeholder="recipient@example.com (comma-separated for multiple)" />
               </div>
+
+              <div id="email-cc-bcc-wrap" class="cc-bcc-grid hidden">
+                <div class="field-row">
+                  <label for="email-cc">CC</label>
+                  <input id="email-cc" type="text" placeholder="cc@example.com" />
+                </div>
+                <div class="field-row">
+                  <label for="email-bcc">BCC</label>
+                  <input id="email-bcc" type="text" placeholder="bcc@example.com" />
+                </div>
+              </div>
+
               <div class="field-row">
                 <label for="email-subject">Subject</label>
                 <input id="email-subject" type="text" placeholder="Subject line" />
               </div>
               <div class="field-row field-row-grow">
                 <label for="email-body">Message</label>
-                <textarea id="email-body" rows="12" placeholder="Write your message manually or use AI Assist on the right..."></textarea>
+                <textarea id="email-body" rows="12" placeholder="Write your message manually or generate a draft with local AI on the right..."></textarea>
               </div>
 
               <div class="email-actions-bar">
                 <button id="email-clear-btn" class="btn btn-ghost">
-                  <i data-lucide="eraser"></i>
-                  <span>Clear</span>
+                  <i data-lucide="eraser"></i><span>Clear</span>
                 </button>
                 <button id="email-preview-btn" class="btn btn-primary">
-                  <i data-lucide="eye"></i>
-                  <span>Preview &amp; Send</span>
+                  <i data-lucide="eye"></i><span>Preview &amp; Send</span>
                 </button>
               </div>
             </div>
@@ -354,7 +467,7 @@
                 <h3>AI Writing Assistant</h3>
               </div>
               <p class="panel-desc">
-                Draft a new email from a short prompt or refine your current text locally using Ollama.
+                Draft an email from instructions or refine your current message locally via Ollama.
               </p>
 
               <div class="field-row">
@@ -362,38 +475,22 @@
                 <textarea
                   id="email-ai-prompt"
                   rows="4"
-                  placeholder="e.g. Write a polite email to my project mentor sharing our prototype progress..."
+                  placeholder="e.g. Write a professional email to my professor requesting feedback..."
                 ></textarea>
               </div>
 
               <button id="email-ai-generate-btn" class="btn btn-secondary btn-full">
-                <i data-lucide="wand-2"></i>
-                <span>Generate Draft</span>
+                <i data-lucide="wand-2"></i><span>Generate Draft</span>
               </button>
 
               <div class="ai-refine-section">
                 <span class="section-mini-label">Quick Refinements</span>
                 <div class="refine-grid">
-                  <button class="btn btn-ghost btn-sm email-refine-btn" data-mode="rewrite">
-                    <i data-lucide="refresh-ccw"></i>
-                    <span>Rewrite</span>
-                  </button>
-                  <button class="btn btn-ghost btn-sm email-refine-btn" data-mode="shorten">
-                    <i data-lucide="minimize-2"></i>
-                    <span>Shorten</span>
-                  </button>
-                  <button class="btn btn-ghost btn-sm email-refine-btn" data-mode="improve">
-                    <i data-lucide="sparkles"></i>
-                    <span>Improve</span>
-                  </button>
-                  <button class="btn btn-ghost btn-sm email-refine-btn" data-mode="formal">
-                    <i data-lucide="briefcase"></i>
-                    <span>Formal</span>
-                  </button>
-                  <button class="btn btn-ghost btn-sm email-refine-btn" data-mode="friendly">
-                    <i data-lucide="smile"></i>
-                    <span>Friendly</span>
-                  </button>
+                  <button class="btn btn-ghost btn-sm email-refine-btn" data-mode="rewrite"><i data-lucide="refresh-ccw"></i><span>Rewrite</span></button>
+                  <button class="btn btn-ghost btn-sm email-refine-btn" data-mode="improve"><i data-lucide="check-check"></i><span>Improve Grammar</span></button>
+                  <button class="btn btn-ghost btn-sm email-refine-btn" data-mode="formal"><i data-lucide="briefcase"></i><span>Make Professional</span></button>
+                  <button class="btn btn-ghost btn-sm email-refine-btn" data-mode="shorten"><i data-lucide="minimize-2"></i><span>Make Shorter</span></button>
+                  <button class="btn btn-ghost btn-sm email-refine-btn" data-mode="friendly"><i data-lucide="smile"></i><span>Make Friendlier</span></button>
                 </div>
               </div>
 
@@ -408,7 +505,7 @@
             <div class="settings-section">
               <div class="settings-section-head">
                 <h2>Local AI (Ollama)</h2>
-                <p>Configure the local Ollama endpoint and model. All inference stays on your machine.</p>
+                <p>Configure your local Ollama endpoint and model. All inference stays on your PC.</p>
               </div>
               <div class="settings-card">
                 <div class="field-row">
@@ -426,8 +523,7 @@
                 </div>
                 <div class="settings-row-actions">
                   <button id="setting-test-ollama-btn" class="btn btn-secondary btn-sm">
-                    <i data-lucide="activity"></i>
-                    <span>Test Connection</span>
+                    <i data-lucide="activity"></i><span>Test Connection</span>
                   </button>
                   <span id="setting-ollama-test-msg" class="muted-text"></span>
                 </div>
@@ -436,16 +532,18 @@
 
             <div class="settings-section">
               <div class="settings-section-head">
-                <h2>File Manager Security</h2>
-                <p>Restrict file browsing, search, and operations to a single permitted root directory.</p>
+                <h2>File Browsing Security</h2>
+                <p>Restrict file browsing, search, and operations strictly to permitted root directories.</p>
               </div>
               <div class="settings-card">
                 <div class="field-row">
-                  <label for="setting-permitted-root">Permitted Root Directory</label>
+                  <label for="setting-permitted-root">Active Permitted Root Directory</label>
                   <input id="setting-permitted-root" type="text" placeholder="C:\Users\...\Documents" />
                 </div>
-                <div class="presets-row" id="setting-root-presets">
-                  <!-- Populated by settings.js -->
+                <div class="presets-row" id="setting-root-presets"></div>
+                <div class="field-row">
+                  <label for="setting-additional-roots">Additional Allowed Roots (one path per line)</label>
+                  <textarea id="setting-additional-roots" rows="3" placeholder="Optional additional permitted directories"></textarea>
                 </div>
               </div>
             </div>
@@ -457,31 +555,11 @@
               </div>
               <div class="settings-card">
                 <div class="theme-cards-grid" id="settings-theme-grid">
-                  <button class="theme-card" data-theme-choice="midnight">
-                    <span class="theme-preview preview-midnight"></span>
-                    <span class="theme-card-title">Midnight</span>
-                    <span class="theme-card-sub">Dark charcoal</span>
-                  </button>
-                  <button class="theme-card" data-theme-choice="light">
-                    <span class="theme-preview preview-light"></span>
-                    <span class="theme-card-title">Light</span>
-                    <span class="theme-card-sub">Clean white</span>
-                  </button>
-                  <button class="theme-card" data-theme-choice="nord">
-                    <span class="theme-preview preview-nord"></span>
-                    <span class="theme-card-title">Nord</span>
-                    <span class="theme-card-sub">Arctic slate</span>
-                  </button>
-                  <button class="theme-card" data-theme-choice="forest">
-                    <span class="theme-preview preview-forest"></span>
-                    <span class="theme-card-title">Forest</span>
-                    <span class="theme-card-sub">Muted green</span>
-                  </button>
-                  <button class="theme-card" data-theme-choice="lavender">
-                    <span class="theme-preview preview-lavender"></span>
-                    <span class="theme-card-title">Lavender</span>
-                    <span class="theme-card-sub">Soft pastel</span>
-                  </button>
+                  <button class="theme-card" data-theme-choice="midnight"><span class="theme-preview preview-midnight"></span><span class="theme-card-title">Midnight</span><span class="theme-card-sub">Dark charcoal</span></button>
+                  <button class="theme-card" data-theme-choice="light"><span class="theme-preview preview-light"></span><span class="theme-card-title">Light</span><span class="theme-card-sub">Clean white</span></button>
+                  <button class="theme-card" data-theme-choice="nord"><span class="theme-preview preview-nord"></span><span class="theme-card-title">Nord</span><span class="theme-card-sub">Arctic slate</span></button>
+                  <button class="theme-card" data-theme-choice="forest"><span class="theme-preview preview-forest"></span><span class="theme-card-title">Forest</span><span class="theme-card-sub">Muted green</span></button>
+                  <button class="theme-card" data-theme-choice="lavender"><span class="theme-preview preview-lavender"></span><span class="theme-card-title">Lavender</span><span class="theme-card-sub">Soft pastel</span></button>
                 </div>
               </div>
             </div>
@@ -489,7 +567,7 @@
             <div class="settings-section">
               <div class="settings-section-head">
                 <h2>Email Credentials</h2>
-                <p>Gmail SMTP credentials are read strictly from environment variables (<code>.env</code>) and never stored in frontend code.</p>
+                <p>Gmail SMTP credentials are read strictly from <code>.env</code> and never exposed in browser code.</p>
               </div>
               <div class="settings-card settings-inline-info">
                 <span id="setting-email-status-text">Checking status...</span>
@@ -499,14 +577,26 @@
 
             <div class="settings-save-bar">
               <button id="settings-save-btn" class="btn btn-primary">
-                <i data-lucide="check"></i>
-                <span>Save Settings</span>
+                <i data-lucide="check"></i><span>Save Settings</span>
               </button>
             </div>
           </div>
         </section>
       </main>
     </div>
+  </div>
+
+  <!-- Right-Click File Context Menu -->
+  <div id="file-context-menu" class="context-menu hidden" role="menu">
+    <button class="ctx-item" data-ctx="open"><i data-lucide="external-link"></i><span>Open</span></button>
+    <button class="ctx-item" data-ctx="reveal"><i data-lucide="folder-search"></i><span>Reveal in File Explorer</span></button>
+    <button class="ctx-item" data-ctx="details"><i data-lucide="info"></i><span>Properties / Details</span></button>
+    <div class="ctx-divider"></div>
+    <button class="ctx-item" data-ctx="rename"><i data-lucide="pencil"></i><span>Rename</span></button>
+    <button class="ctx-item" data-ctx="copy"><i data-lucide="copy"></i><span>Copy to...</span></button>
+    <button class="ctx-item" data-ctx="move"><i data-lucide="folder-input"></i><span>Move to...</span></button>
+    <div class="ctx-divider"></div>
+    <button class="ctx-item danger" data-ctx="delete"><i data-lucide="trash-2"></i><span>Delete</span></button>
   </div>
 
   <!-- Reusable Modal Overlay -->
@@ -530,6 +620,8 @@
   <script src="{{ url_for('static', filename='js/app.js') }}"></script>
   <script src="{{ url_for('static', filename='js/chat.js') }}"></script>
   <script src="{{ url_for('static', filename='js/files.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/apps.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/email.js') }}"></script>
   <script src="{{ url_for('static', filename='js/settings.js') }}"></script>
 </body>
 </html>
