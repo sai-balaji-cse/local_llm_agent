@@ -48,6 +48,7 @@ def configure_logging() -> logging.Logger:
     return logger
 
 
+
 configure_logging()
 
 
